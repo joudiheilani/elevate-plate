@@ -47,6 +47,29 @@
           </label>
           <p class="auth-error" id="auth-error" role="alert" hidden></p>
           <button class="btn primary big" type="submit" id="auth-submit"><i data-lucide="log-in"></i><span>Sign in</span></button>
+          <button type="button" class="link-btn forgot-link" id="forgot-link">Forgot password?</button>
+        </form>
+
+        <!-- Forgot password: email a 6-digit code, then set a new password with it -->
+        <form id="reset-form" class="auth-form" novalidate hidden>
+          <label class="auth-field">Email
+            <input name="email" type="email" autocomplete="email" required maxlength="254" inputmode="email" autocapitalize="off" />
+          </label>
+          <div id="reset-step-2" class="auth-form" hidden>
+            <p class="notice good" id="reset-sent" role="status"></p>
+            <label class="auth-field">6-digit code
+              <input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="123456" />
+            </label>
+            <label class="auth-field">New password
+              <input name="password" type="password" autocomplete="new-password" minlength="8" maxlength="128" />
+            </label>
+          </div>
+          <p class="auth-error" id="reset-error" role="alert" hidden></p>
+          <button class="btn primary big" type="submit" id="reset-submit"><i data-lucide="mail"></i><span>Email me a code</span></button>
+          <div class="reset-links">
+            <button type="button" class="link-btn" id="reset-resend" hidden>Send a new code</button>
+            <button type="button" class="link-btn" id="reset-back">Back to sign in</button>
+          </div>
         </form>
         <p class="hint auth-links">
           <a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a> ·
@@ -298,15 +321,25 @@
         <div class="page-head">
           <div>
             <h1>Recipes</h1>
-            <p class="subtle">Your library, with cooking time and an estimated cost per serving.</p>
+            <p class="subtle">Your saved recipes, plus a collection of built-in recipes from around the world to browse and add.</p>
           </div>
           <button class="btn primary" id="new-recipe"><i data-lucide="plus"></i>New recipe</button>
+        </div>
+        <div class="segmented recipe-source" id="recipe-source" role="radiogroup" aria-label="Which recipes to show">
+          <label><input type="radio" name="recipe-source" value="mine" checked /><span id="source-mine">My recipes</span></label>
+          <label><input type="radio" name="recipe-source" value="collection" /><span id="source-collection">Recipe collection</span></label>
         </div>
         <div class="filters">
           <label class="search">
             <i data-lucide="search"></i>
             <input type="search" id="recipe-search" placeholder="Search recipes" />
           </label>
+          <div class="chip-group" id="recipe-meal" aria-label="Meal filter" hidden>
+            <button type="button" class="chip" data-meal="">All meals</button>
+            <button type="button" class="chip" data-meal="breakfast">Breakfast</button>
+            <button type="button" class="chip" data-meal="lunch">Lunch</button>
+            <button type="button" class="chip" data-meal="dinner">Dinner</button>
+          </div>
           <div class="chip-group" id="recipe-time" aria-label="Cooking time filter">
             <button type="button" class="chip" data-max="">Any time</button>
             <button type="button" class="chip" data-max="20">≤ 20 min</button>
@@ -321,6 +354,7 @@
         </div>
         <p class="notice" id="hidden-note" hidden></p>
         <div id="recipe-list" class="recipe-list"></div>
+        <div class="show-more"><button type="button" class="btn ghost" id="collection-more" hidden><i data-lucide="chevrons-down"></i><span>Show more</span></button></div>
       </section>
 
       <!-- ============ Pantry ============ -->

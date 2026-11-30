@@ -438,6 +438,16 @@ input[type="range"]::-moz-range-thumb { width: 24px; height: 24px; border-radius
 .search .lucide { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: var(--muted); width: 16px; height: 16px; }
 .search input { padding-left: 38px; }
 
+.recipe-source { margin-bottom: 18px; }
+.recipe-source input:checked + span { background: var(--mint); }
+.meal-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.meal-tag { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; padding: 2px 8px; border: var(--border); border-radius: 999px; }
+.meal-tag.breakfast { background: var(--breakfast); }
+.meal-tag.lunch { background: var(--lunch); }
+.meal-tag.dinner { background: var(--dinner); }
+.recipe-steps summary { cursor: pointer; font-weight: 700; font-size: 0.88rem; }
+.recipe-steps p { margin: 8px 0 0; font-size: 0.88rem; line-height: 1.55; color: var(--muted); }
+.show-more { display: flex; justify-content: center; margin-top: 26px; }
 .recipe-list { display: grid; gap: 26px; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); }
 .recipe-card {
   display: flex; flex-direction: column; gap: 12px; padding: 22px; border: var(--border); border-radius: var(--radius);
@@ -650,6 +660,9 @@ body.signed-out .topbar, body.signed-out main, body.signed-out .offline-banner {
 .auth-field .subtle { display: inline; font-weight: 500; font-size: 0.82rem; }
 .auth-error { margin: 0; padding: 10px 12px; border: var(--border); border-radius: 12px; background: var(--allergy-tint); font-weight: 600; font-size: 0.9rem; }
 .auth-links { justify-content: center; text-align: center; }
+.forgot-link { align-self: center; }
+.reset-links { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+#reset-step-2 .notice { margin: 0; }
 
 .topbar-actions { display: flex; align-items: center; gap: 10px; }
 .account-btn {

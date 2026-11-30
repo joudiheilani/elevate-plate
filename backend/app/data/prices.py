@@ -260,6 +260,18 @@ PRICES: dict[str, Price] = {
     "hamburger bun": Price(8, "", 2.50),
     "pork chop": Price(1, "lb", 4.50),
     "ground pork": Price(1, "lb", 4.00, g_per_cup=225),
+    # ---------- Estimates: added with the November 29, 2026 recipes ----------
+    "kimchi": Price(16, "oz", 5.00, g_per_cup=150),
+    "gochujang": Price(17, "oz", 5.50, g_per_cup=280),
+    "walnut": Price(8, "oz", 4.50, g_per_cup=117),
+    "couscous": Price(10, "oz", 3.00, g_per_cup=173),
+    "paneer": Price(12, "oz", 6.00),
+    "ricotta": Price(15, "oz", 4.00, g_per_cup=246),
+    "enchilada sauce": Price(19, "oz", 2.50, g_per_cup=250),
+    "rice noodle": Price(14, "oz", 3.00, g_per_cup=90),
+    "lasagna noodle": Price(1, "lb", 2.50),
+    "ground lamb": Price(1, "lb", 9.00, g_per_cup=225),
+    "pork shoulder": Price(1, "lb", 3.50),
 }
 
 # Long-lasting basics most kitchens already have. The generator assumes these are at

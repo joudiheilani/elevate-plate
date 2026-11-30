@@ -225,6 +225,18 @@ FOODS: dict[str, Food] = {
     "hamburger bun": Food(279, 9.5, 50.0, 4.0, g_each=52),
     "pork chop": Food(170, 21.0, 0, 9.0, g_each=200),
     "ground pork": Food(263, 17.0, 0, 21.0, g_per_cup=225),
+    # ---------- Added with the November 29, 2026 recipes ----------
+    "kimchi": Food(15, 1.1, 2.4, 0.5, g_per_cup=150),
+    "gochujang": Food(195, 4.0, 42.0, 1.5, g_per_cup=280),
+    "walnut": Food(654, 15.0, 14.0, 65.0, g_per_cup=117),
+    "couscous": Food(376, 13.0, 77.0, 0.6, g_per_cup=173),
+    "paneer": Food(321, 21.0, 3.6, 25.0, g_per_cup=230),
+    "ricotta": Food(174, 11.0, 3.0, 13.0, g_per_cup=246),
+    "enchilada sauce": Food(40, 1.0, 6.0, 1.5, g_per_cup=250),
+    "rice noodle": Food(364, 6.0, 80.0, 0.6, g_per_cup=90),
+    "lasagna noodle": Food(371, 13.0, 75.0, 1.5),
+    "ground lamb": Food(282, 16.6, 0, 23.0, g_per_cup=225),
+    "pork shoulder": Food(240, 17.0, 0, 19.0),
 }
 
 # Things used in amounts too small to matter for macros (or with none at all).
@@ -271,5 +283,7 @@ NEGLIGIBLE = frozenset(
         "vanilla extract",
         "yeast",
         "lemongrass",
+        "hot sauce",
+        "sriracha",
     }
 )

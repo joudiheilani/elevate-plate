@@ -89,6 +89,25 @@ A bundle ID is your app's permanent unique name, like `com.yourname.elevateplate
 5. If the upload step fails, send the red error to Claude. The first signed build often
    needs one small fix.
 
+## Step 7b: Turn on "Forgot password?" emails (~10 min)
+
+The app emails a 6-digit code to reset a forgotten password. It sends from your support
+Gmail, which needs an "app password" (a separate password just for this app):
+
+1. Sign in to **elevateplatesupport@gmail.com** and open https://myaccount.google.com/security.
+2. Turn on **2-Step Verification** if it's off (Google requires it for app passwords).
+3. Open https://myaccount.google.com/apppasswords, type the name `Elevate Plate`, and click
+   **Create**. Copy the 16-character password it shows (spaces don't matter).
+4. In Vercel: your project → **Settings** → **Environment Variables**, add:
+   - `SMTP_USER` = `elevateplatesupport@gmail.com`
+   - `SMTP_PASSWORD` = the 16-character app password
+5. **Deployments** → the latest one → **⋯** → **Redeploy**.
+6. Test it: on the website, click **Forgot password?**, enter your email, and check the
+   inbox (and spam) for the code.
+
+Never paste the app password into chat or commit it to the repo. If it ever leaks, delete
+it on the app passwords page and create a new one.
+
 ## Step 8: Fill in your contact email (done)
 
 The privacy policy and support page list **elevateplatesupport@gmail.com**. Check that

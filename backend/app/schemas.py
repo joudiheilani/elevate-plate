@@ -27,6 +27,20 @@ class LoginIn(BaseModel):
     password: str = Field(min_length=1, max_length=128)
 
 
+class ForgotPasswordIn(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    email: str = Field(min_length=3, max_length=254)
+
+
+class ResetPasswordIn(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    email: str = Field(min_length=3, max_length=254)
+    code: str = Field(pattern=r"^\d{6}$")
+    password: str = Field(min_length=8, max_length=128)
+
+
 class DeleteAccountIn(BaseModel):
     password: str = Field(min_length=1, max_length=128)
 
@@ -122,6 +136,26 @@ class RecipeOut(BaseModel):
     cost_per_serving: float = 0
     cost_breakdown: list[CostLine] = []
     nutrition: Nutrition = Nutrition()  # per serving
+
+
+class CatalogRecipeOut(BaseModel):
+    """A built-in recipe from the collection, previewed before adding it."""
+
+    name: str
+    description: str
+    instructions: str
+    meal_types: list[MealType]
+    servings: int
+    prep_minutes: int | None
+    ingredients: list[IngredientIn]
+    cost_per_serving: float
+    nutrition: Nutrition
+    conflicts: list[Conflict]
+    in_library: bool
+
+
+class CatalogAddIn(BaseModel):
+    name: str = Field(min_length=1, max_length=200)
 
 
 class MealIdea(BaseModel):

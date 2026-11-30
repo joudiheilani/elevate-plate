@@ -61,6 +61,10 @@ const state = {
   editingRecipeId: null,
   hideConflicts: readSetting("hideConflicts", true),
   recipeMaxMinutes: "",
+  recipeSource: "mine", // "mine" (saved recipes) or "collection" (built-in recipes)
+  recipeMeal: "",
+  catalog: null, // built-in recipes, loaded the first time the collection is opened
+  catalogShown: 24,
   generated: null,
   generatorSeed: Math.floor(Math.random() * 1e6),
   generatorStart: null,
@@ -397,6 +401,8 @@ const loaders = {
 };
 
 async function reload(...names) {
+  // Diet and allergy changes change which collection recipes are flagged.
+  if (names.includes("restrictions") || names.includes("profile")) state.catalog = null;
   await Promise.all(names.map((name) => loaders[name]()));
   if (!names.includes("shopping") && names.some((n) => ["plan", "pantry", "recipes", "profile"].includes(n))) {
     await loaders.shopping();
@@ -952,6 +958,16 @@ function renderRecipes() {
   $("#hide-conflicts").checked = state.hideConflicts;
   $$("#recipe-time .chip").forEach((chip) =>
     chip.setAttribute("aria-pressed", String(chip.dataset.max === state.recipeMaxMinutes)));
+  const collection = state.recipeSource === "collection";
+  $$('input[name="recipe-source"]').forEach((radio) => { radio.checked = radio.value === state.recipeSource; });
+  $("#source-mine").textContent = `My recipes (${state.recipes.length})`;
+  $("#source-collection").textContent = `Recipe collection${state.catalog ? ` (${state.catalog.length})` : ""}`;
+  $("#recipe-meal").hidden = !collection;
+  $$("#recipe-meal .chip").forEach((chip) =>
+    chip.setAttribute("aria-pressed", String(chip.dataset.meal === state.recipeMeal)));
+  $("#new-recipe").hidden = collection;
+  if (collection) return renderCollection();
+  $("#collection-more").hidden = true;
 
   const query = $("#recipe-search").value.trim().toLowerCase();
   const maxMinutes = state.recipeMaxMinutes === "" ? Infinity : Number(state.recipeMaxMinutes);
@@ -1003,7 +1019,93 @@ function renderRecipes() {
   refreshIcons();
 }
 
-$("#recipe-search").addEventListener("input", renderRecipes);
+// ---------- Recipe collection (built-in recipes) ----------
+
+function renderCollection() {
+  if (!state.catalog) {
+    $("#recipe-list").innerHTML = `<p class="empty">${icon("loader")}Loading the recipe collection...</p>`;
+    $("#hidden-note").hidden = true;
+    refreshIcons();
+    api("/api/catalog")
+      .then((recipes) => { state.catalog = recipes; renderRecipes(); })
+      .catch((err) => { if (!(err instanceof SignedOutError)) toast(err.message, true); });
+    return;
+  }
+  const query = $("#recipe-search").value.trim().toLowerCase();
+  const maxMinutes = state.recipeMaxMinutes === "" ? Infinity : Number(state.recipeMaxMinutes);
+  const saved = new Set(state.recipes.map((r) => r.name.toLowerCase()));
+  const matching = state.catalog.filter((r) =>
+    (r.name.toLowerCase().includes(query) || r.description.toLowerCase().includes(query)
+      || r.ingredients.some((i) => i.name.toLowerCase().includes(query)))
+    && (r.prep_minutes ?? 0) <= maxMinutes
+    && (!state.recipeMeal || r.meal_types.includes(state.recipeMeal)));
+  const recipes = state.hideConflicts ? matching.filter((r) => !r.conflicts.length) : matching;
+  const hiddenCount = matching.length - recipes.length;
+  const note = $("#hidden-note");
+  note.hidden = hiddenCount === 0;
+  note.innerHTML = `${icon("eye-off")} ${hiddenCount} recipe${hiddenCount === 1 ? "" : "s"} hidden because of your diet, allergies or dislikes.
+    <button class="link-btn" id="show-hidden">Show them</button>`;
+
+  const list = $("#recipe-list");
+  const shown = recipes.slice(0, state.catalogShown);
+  $("#collection-more").hidden = recipes.length <= shown.length;
+  $("#collection-more span").textContent = `Show more (${recipes.length - shown.length} left)`;
+  if (!recipes.length) {
+    list.innerHTML = `<p class="empty">${icon("search-x")}No recipes in the collection match these filters.</p>`;
+    refreshIcons();
+    return;
+  }
+  const inPantry = pantryNames();
+  list.innerHTML = shown.map((r, i) => {
+    const meta = [`<span class="pill">${icon("users")}${r.servings}</span>`];
+    if (r.prep_minutes != null) meta.push(`<span class="pill">${icon("clock")}${r.prep_minutes} min</span>`);
+    meta.push(`<span class="pill money" title="Estimated cost per serving">${icon("wallet")}${money(r.cost_per_serving)}/serving</span>`);
+    meta.push(macroPills(r.nutrition));
+    const tags = r.meal_types.map((m) => `<span class="meal-tag ${m}">${MEAL_BY_KEY[m].label}</span>`).join("");
+    const ingredients = r.ingredients.map((ing) => {
+      const have = inPantry.has(normalizeName(ing.name));
+      return `<li class="${have ? "in-pantry" : ""}" title="${have ? "In your pantry" : ""}">${have ? icon("check") : ""}
+        ${escapeHtml(formatQuantity(ing.quantity, ing.unit))} ${escapeHtml(ing.name)}</li>`;
+    }).join("");
+    const action = saved.has(r.name.toLowerCase())
+      ? `<button class="btn small" disabled>${icon("check")}In your recipes</button>`
+      : `<button class="btn small go" data-catalog-add="${escapeHtml(r.name)}">${icon("plus")}Add to my recipes</button>`;
+    return `<article class="recipe-card reveal ${r.conflicts.length ? "has-conflict" : ""}" style="--i:${Math.min(i, 12)}">
+      <div class="recipe-head">
+        ${recipeAvatar(r.name)}
+        <div><h3>${escapeHtml(r.name)}</h3><div class="recipe-meta">${meta.join("")}</div></div>
+      </div>
+      <div class="meal-tags">${tags}</div>
+      ${r.conflicts.length ? `<div class="badges">${conflictBadges(r)}</div>` : ""}
+      <p>${escapeHtml(r.description)}</p>
+      <ul class="ingredients">${ingredients}</ul>
+      <details class="recipe-steps"><summary>How to make it</summary><p>${escapeHtml(r.instructions)}</p></details>
+      <div class="card-actions">${action}</div>
+    </article>`;
+  }).join("");
+  refreshIcons();
+}
+
+$$('input[name="recipe-source"]').forEach((radio) => radio.addEventListener("change", () => {
+  state.recipeSource = radio.value;
+  state.catalogShown = 24;
+  renderRecipes();
+}));
+
+$("#recipe-meal").addEventListener("click", (event) => {
+  const chip = event.target.closest(".chip");
+  if (!chip) return;
+  state.recipeMeal = chip.dataset.meal;
+  state.catalogShown = 24;
+  renderRecipes();
+});
+
+$("#collection-more").addEventListener("click", () => {
+  state.catalogShown += 24;
+  renderRecipes();
+});
+
+$("#recipe-search").addEventListener("input", () => { state.catalogShown = 24; renderRecipes(); });
 
 $("#recipe-time").addEventListener("click", (event) => {
   const chip = event.target.closest(".chip");
@@ -1024,6 +1126,19 @@ $("#hidden-note").addEventListener("click", (event) => {
 });
 
 $("#recipe-list").addEventListener("click", (event) => {
+  const addName = event.target.closest("[data-catalog-add]")?.dataset.catalogAdd;
+  if (addName) {
+    const button = event.target.closest("[data-catalog-add]");
+    button.disabled = true;
+    run(async () => {
+      const recipe = await api("/api/catalog/add", { method: "POST", body: { name: addName } });
+      confetti(button);
+      await reload("recipes");
+      renderRecipes();
+      toast(`${recipe.name} added to your recipes`);
+    }).finally(() => { button.disabled = false; });
+    return;
+  }
   const editId = event.target.closest("[data-edit]")?.dataset.edit;
   const deleteId = event.target.closest("[data-delete]")?.dataset.delete;
   if (editId) openRecipeDialog(state.recipes.find((r) => r.id === Number(editId)));
@@ -1503,7 +1618,89 @@ function renderAuthMode() {
   $("#auth-submit span").textContent = signup ? "Create account" : "Sign in";
   $("#auth-form").elements.password.autocomplete = signup ? "new-password" : "current-password";
   $("#auth-error").hidden = true;
+  $("#forgot-link").hidden = signup;
+  showResetForm(false);
 }
+
+// ---------- Forgot password ----------
+
+/** Swap the sign-in form for the reset form (or back). */
+function showResetForm(show, email = "") {
+  $("#auth-form").hidden = show;
+  $(".auth-switch").hidden = show;
+  $("#reset-form").hidden = !show;
+  if (!show) return;
+  const f = $("#reset-form").elements;
+  $("#reset-form").reset();
+  f.email.value = email;
+  $("#reset-step-2").hidden = true;
+  $("#reset-resend").hidden = true;
+  $("#reset-error").hidden = true;
+  $("#reset-submit span").textContent = "Email me a code";
+  $("#auth-title").textContent = "Reset your password";
+  $("#auth-subtitle").textContent = "Enter your account's email and we'll send you a 6-digit code.";
+  f.email.focus();
+}
+
+async function requestResetCode() {
+  const f = $("#reset-form").elements;
+  const result = await api("/api/auth/forgot-password", { method: "POST", body: { email: f.email.value.trim() } });
+  $("#reset-sent").textContent = result.message;
+  $("#reset-step-2").hidden = false;
+  $("#reset-resend").hidden = false;
+  $("#reset-submit span").textContent = "Reset password";
+  $("#auth-subtitle").textContent = "Check your email (and spam folder) for the code.";
+  f.code.focus();
+}
+
+$("#forgot-link").addEventListener("click", () => showResetForm(true, $("#auth-form").elements.email.value.trim()));
+$("#reset-back").addEventListener("click", renderAuthMode);
+
+$("#reset-resend").addEventListener("click", async () => {
+  try {
+    await requestResetCode();
+    toast("If that email has an account, a new code is on its way");
+  } catch (err) {
+    if (!(err instanceof SignedOutError)) toast(err.message, true);
+  }
+});
+
+$("#reset-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const f = event.target.elements;
+  const error = $("#reset-error");
+  const fail = (message) => { error.textContent = message; error.hidden = false; };
+  error.hidden = true;
+  const email = f.email.value.trim();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return fail("Enter a valid email address.");
+  const button = $("#reset-submit");
+  const step2 = !$("#reset-step-2").hidden;
+  if (step2) {
+    if (!/^\d{6}$/.test(f.code.value.trim())) return fail("Enter the 6-digit code from the email.");
+    if (f.password.value.length < 8) return fail("Use at least 8 characters for your new password.");
+  }
+  setGenerating(button, true, step2 ? "Resetting..." : "Sending...");
+  try {
+    if (!step2) {
+      await requestResetCode();
+    } else {
+      const result = await api("/api/auth/reset-password", {
+        method: "POST",
+        body: { email, code: f.code.value.trim(), password: f.password.value },
+      });
+      authToken = result.token;
+      writeSetting(TOKEN_KEY, authToken);
+      event.target.reset();
+      showResetForm(false);
+      await boot();
+      toast("Password updated. You're signed in.");
+    }
+  } catch (err) {
+    if (!(err instanceof SignedOutError)) fail(err.message);
+  } finally {
+    setGenerating(button, false, !$("#reset-step-2").hidden ? "Reset password" : "Email me a code");
+  }
+});
 
 function showAuth() {
   document.body.classList.add("signed-out");
@@ -1515,7 +1712,7 @@ function showAuth() {
 function signedOut() {
   authToken = null;
   writeSetting(TOKEN_KEY, null);
-  Object.assign(state, { user: null, recipes: [], plan: [], pantry: [], restrictions: [], profile: null, shopping: null, generated: null });
+  Object.assign(state, { user: null, recipes: [], plan: [], pantry: [], restrictions: [], profile: null, shopping: null, generated: null, catalog: null });
   draft.loaded = false;
   $("#account-dialog").open && $("#account-dialog").close();
   showAuth();
