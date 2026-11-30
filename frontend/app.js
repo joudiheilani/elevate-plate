@@ -673,6 +673,7 @@ $("#apply-btn").addEventListener("click", () => {
     state.weekStart = parseIsoDate(state.generatorStart);
     await reload("recipes", "plan");
     toast(`Added ${result.meals_planned} meals${result.recipes_added ? ` and ${result.recipes_added} new recipes` : ""}`);
+    setTimeout(maybeAskForFeedback, 4000);
     setTimeout(() => switchView("planner"), reduceMotion ? 0 : 650);
   });
 });
@@ -1563,6 +1564,7 @@ const renderers = {
   pantry: renderPantry,
   shopping: renderShopping,
   preferences: renderPreferences,
+  admin: renderAdmin,
 };
 
 function moveTabIndicator() {
@@ -1599,6 +1601,143 @@ window.addEventListener("resize", moveTabIndicator);
 // =====================================================================
 // Start
 // =====================================================================
+
+// =====================================================================
+// Feedback (private) and the one-time survey card
+// =====================================================================
+
+let feedbackSource = "menu";
+
+function setStars(container, rating) {
+  container.dataset.rating = rating || "";
+  container.querySelectorAll(".star").forEach((star) =>
+    star.classList.toggle("on", Number(star.dataset.rating) <= (rating || 0)));
+}
+
+function openFeedback(source = "menu", rating = 0) {
+  feedbackSource = source;
+  $("#feedback-form").reset();
+  setStars($("#feedback-stars"), rating);
+  $("#feedback-error").hidden = true;
+  $("#account-dialog").open && $("#account-dialog").close();
+  $("#feedback-dialog").showModal();
+  refreshIcons();
+  $("#feedback-form").elements.message.focus();
+}
+
+const surveyKey = () => `ep-survey:${state.user?.id}`;
+
+/** Ask once, after someone has actually used the planner. */
+function maybeAskForFeedback() {
+  if (!state.user || readSetting(surveyKey(), null)) return;
+  setStars($("#survey-stars"), 0);
+  $("#survey-card").hidden = false;
+  refreshIcons();
+}
+
+function closeSurvey(outcome) {
+  writeSetting(surveyKey(), outcome);
+  $("#survey-card").hidden = true;
+}
+
+$("#open-feedback").addEventListener("click", () => openFeedback("menu"));
+$("#cancel-feedback").addEventListener("click", () => $("#feedback-dialog").close());
+$("#feedback-stars").addEventListener("click", (event) => {
+  const star = event.target.closest(".star");
+  if (star) setStars($("#feedback-stars"), Number(star.dataset.rating));
+});
+$("#survey-stars").addEventListener("click", (event) => {
+  const star = event.target.closest(".star");
+  if (!star) return;
+  closeSurvey("answered");
+  openFeedback("survey", Number(star.dataset.rating));
+});
+$("#survey-later").addEventListener("click", () => closeSurvey("dismissed"));
+$("#survey-close").addEventListener("click", () => closeSurvey("dismissed"));
+
+$("#feedback-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const f = event.target.elements;
+  const rating = Number($("#feedback-stars").dataset.rating) || null;
+  const message = f.message.value.trim();
+  const error = $("#feedback-error");
+  if (!rating && !message) {
+    error.textContent = "Pick a rating or write a few words.";
+    error.hidden = false;
+    return;
+  }
+  run(async () => {
+    await api("/api/feedback", {
+      method: "POST",
+      body: { rating, message, contact_ok: f.contact_ok.checked, source: feedbackSource },
+    });
+    writeSetting(surveyKey(), "answered");
+    $("#feedback-dialog").close();
+  }, "Thanks! Your feedback was sent.");
+});
+
+// =====================================================================
+// Admin dashboard (only for accounts in ADMIN_EMAILS; the server enforces it)
+// =====================================================================
+
+function barChart(series, label) {
+  const max = Math.max(1, ...series.map((d) => d.count));
+  const total = series.reduce((sum, d) => sum + d.count, 0);
+  const fmt = (iso) => parseIsoDate(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  const bars = series.map((d) =>
+    `<div class="bar ${d.count ? "" : "zero"}" style="height:${(d.count / max) * 100}%" title="${fmt(d.day)}: ${d.count} ${label}"></div>`).join("");
+  return `<div class="bars" role="img" aria-label="${total} ${label} in the last 30 days">${bars}</div>
+    <div class="bars-axis"><span>${fmt(series[0].day)}</span><span>Today</span></div>`;
+}
+
+async function renderAdmin() {
+  if (!state.user?.is_admin) return switchView("home");
+  const body = $("#admin-body");
+  let s;
+  try {
+    s = await api("/api/admin/stats");
+  } catch (err) {
+    if (!(err instanceof SignedOutError)) body.innerHTML = `<p class="notice">${escapeHtml(err.message)}</p>`;
+    return;
+  }
+  const tile = (value, text) => `<div class="admin-tile"><strong>${value}</strong><span>${text}</span></div>`;
+  const stars = (n) => (n ? "★".repeat(n) + "☆".repeat(5 - n) : "No rating");
+  const feedback = s.feedback.length
+    ? s.feedback.map((f) => `<div class="feedback-item">
+        <div class="meta"><span class="rating">${stars(f.rating)}</span>
+          <span>${escapeHtml(f.email)}</span>
+          <span>${new Date(f.created_at).toLocaleString()}</span>
+          <span class="pill">${f.source === "survey" ? "Survey" : "Menu"}</span>
+          ${f.contact_ok ? `<span class="pill money">OK to email</span>` : ""}</div>
+        ${f.message ? `<p>${escapeHtml(f.message)}</p>` : ""}
+      </div>`).join("")
+    : `<p class="empty">${icon("message-square")}No feedback yet.</p>`;
+  body.innerHTML = `
+    <div class="admin-tiles">
+      ${tile(s.total_users, "total sign-ups")}
+      ${tile(s.new_users_7d, "new this week")}
+      ${tile(s.active_users_7d, "active in the last 7 days")}
+      ${tile(s.active_users_30d, "active in the last 30 days")}
+      ${tile(s.generator_users, "people who used the generator")}
+      ${tile(s.average_rating ?? "–", `average rating (${s.feedback_count} responses)`)}
+    </div>
+    <div class="admin-grid">
+      <div class="card"><h2>Sign-ups per day</h2>${barChart(s.signups_by_day, "sign-ups")}</div>
+      <div class="card"><h2>Active people per day</h2>${barChart(s.active_by_day, "active people")}</div>
+      <div class="card"><h2>Feature use</h2><ul class="usage-list">
+        <li><span>Weeks generated</span><strong>${s.generations}</strong></li>
+        <li><span>Generated weeks saved to the planner</span><strong>${s.plans_saved}</strong></li>
+        <li><span>Recipes added from the collection</span><strong>${s.recipes_added_from_collection}</strong></li>
+        <li><span>Recipes written by users</span><strong>${s.recipes_created}</strong></li>
+        <li><span>Meals marked as dining out</span><strong>${s.dining_out_marked}</strong></li>
+      </ul></div>
+    </div>
+    <div class="card"><h2>Feedback</h2><div class="feedback-list">${feedback}</div></div>
+    <p class="hint with-icon">${icon("info")}${escapeHtml(s.tracking_note)}</p>`;
+  refreshIcons();
+}
+
+$("#admin-refresh").addEventListener("click", () => run(renderAdmin));
 
 // =====================================================================
 // Accounts
@@ -1713,6 +1852,8 @@ function signedOut() {
   authToken = null;
   writeSetting(TOKEN_KEY, null);
   Object.assign(state, { user: null, recipes: [], plan: [], pantry: [], restrictions: [], profile: null, shopping: null, generated: null, catalog: null });
+  $("#admin-tab").hidden = true;
+  $("#survey-card").hidden = true;
   draft.loaded = false;
   $("#account-dialog").open && $("#account-dialog").close();
   showAuth();
@@ -1720,6 +1861,7 @@ function signedOut() {
 
 function renderAccount() {
   const { name, email } = state.user;
+  $("#admin-tab").hidden = !state.user.is_admin;
   const initial = (name || email || "?").trim()[0].toUpperCase();
   $("#account-initial").textContent = initial;
   $("#account-avatar").textContent = initial;

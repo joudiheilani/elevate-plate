@@ -11,6 +11,7 @@ from ..migrations import claim_unowned_rows
 from ..models import (
     AuthToken,
     DiningOut,
+    Feedback,
     FoodRestriction,
     GroceryItem,
     Ingredient,
@@ -19,6 +20,7 @@ from ..models import (
     PasswordReset,
     Profile,
     Recipe,
+    UsageEvent,
     User,
 )
 from ..schemas import (
@@ -31,7 +33,7 @@ from ..schemas import (
     UserOut,
 )
 from ..seed import seed_for_user
-from ..services import mailer
+from ..services import activity, mailer
 from ..services.auth import (
     RESET_CODE_LIFETIME,
     RESET_MAX_ATTEMPTS,
@@ -53,15 +55,21 @@ RESET_SENT = {
 router = APIRouter(prefix="/api/auth", tags=["accounts"])
 
 
+def user_out(user: User) -> UserOut:
+    out = UserOut.model_validate(user)
+    out.is_admin = activity.is_admin(user)
+    return out
+
+
 def _start_session(db, user: User) -> AuthOut:
     token, token_hash = new_token()
     db.add(AuthToken(user_id=user.id, token_hash=token_hash, expires_at=token_expiry()))
     db.commit()
-    return AuthOut(token=token, user=UserOut.model_validate(user))
+    return AuthOut(token=token, user=user_out(user))
 
 
 @router.post("/signup", response_model=AuthOut, status_code=status.HTTP_201_CREATED)
-def signup(payload: SignupIn, db: DbSession):
+def signup(payload: SignupIn, request: Request, db: DbSession):
     email = payload.email.lower()
     if db.scalar(select(User).where(User.email == email)):
         raise HTTPException(status_code=409, detail="An account with this email already exists.")
@@ -74,14 +82,17 @@ def signup(payload: SignupIn, db: DbSession):
         claim_unowned_rows(db, user.id)
     if os.getenv("SEED_SAMPLE_DATA", "true").lower() == "true":
         seed_for_user(db, user.id)
+    activity.record(db, request, user, activity.SIGNUP)
+    user.last_seen_at = None if activity.is_native(request) else dt.datetime.now(dt.UTC)
     return _start_session(db, user)
 
 
 @router.post("/login", response_model=AuthOut)
-def login(payload: LoginIn, db: DbSession):
+def login(payload: LoginIn, request: Request, db: DbSession):
     user = db.scalar(select(User).where(User.email == payload.email.lower()))
     if user is None or not verify_password(payload.password, user.password_hash):
         raise HTTPException(status_code=401, detail="Incorrect email or password.")
+    activity.record(db, request, user, activity.LOGIN)
     return _start_session(db, user)
 
 
@@ -161,7 +172,7 @@ def reset_password(payload: ResetPasswordIn, db: DbSession):
 
 @router.get("/me", response_model=UserOut)
 def me(user: CurrentUser):
-    return user
+    return user_out(user)
 
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
@@ -186,6 +197,8 @@ def delete_account(payload: DeleteAccountIn, db: DbSession, user: CurrentUser):
         db.execute(delete(model).where(model.user_id == user.id))
     db.execute(delete(AuthToken).where(AuthToken.user_id == user.id))
     db.execute(delete(PasswordReset).where(PasswordReset.user_id == user.id))
+    db.execute(delete(UsageEvent).where(UsageEvent.user_id == user.id))
+    db.execute(delete(Feedback).where(Feedback.user_id == user.id))
     db.execute(delete(User).where(User.id == user.id))
     db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)

@@ -51,6 +51,7 @@ class UserOut(BaseModel):
     id: int
     email: str
     name: str
+    is_admin: bool = False  # can open the private admin dashboard
 
 
 class AuthOut(BaseModel):
@@ -290,6 +291,49 @@ class MacroGoals(BaseModel):
 
     def targets(self) -> dict[str, float]:
         return {name: value for name, value in self.model_dump().items() if value is not None}
+
+
+class FeedbackIn(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    rating: int | None = Field(default=None, ge=1, le=5)
+    message: str = Field(default="", max_length=2000)
+    contact_ok: bool = False
+    source: Literal["menu", "survey"] = "menu"
+
+
+class FeedbackOut(BaseModel):
+    id: int
+    rating: int | None
+    message: str
+    contact_ok: bool
+    source: str
+    created_at: dt.datetime
+    email: str  # who sent it (shown only on the admin dashboard)
+
+
+class DailyCount(BaseModel):
+    day: dt.date
+    count: int
+
+
+class AdminStats(BaseModel):
+    total_users: int
+    new_users_7d: int
+    active_users_7d: int
+    active_users_30d: int
+    generator_users: int  # accounts that have generated at least one week
+    generations: int
+    plans_saved: int
+    recipes_created: int
+    recipes_added_from_collection: int
+    dining_out_marked: int
+    signups_by_day: list[DailyCount]  # last 30 days, oldest first
+    active_by_day: list[DailyCount]  # accounts with any activity that day, last 30 days
+    feedback_count: int
+    average_rating: float | None
+    feedback: list[FeedbackOut]  # newest first
+    tracking_note: str
 
 
 class ProfileData(BaseModel):

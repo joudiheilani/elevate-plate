@@ -25,6 +25,8 @@ class User(Base):
     created_at: Mapped[dt.datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
+    # Last time this account used the website (for "active users"); see services/activity.
+    last_seen_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True), default=None)
 
 
 class AuthToken(Base):
@@ -38,6 +40,33 @@ class AuthToken(Base):
     expires_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True))
 
     user: Mapped[User] = relationship()
+
+
+class UsageEvent(Base):
+    """One thing an account did on the website (signed in, generated a week...)."""
+
+    __tablename__ = "usage_events"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    kind: Mapped[str] = mapped_column(String(30), index=True)
+    created_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), index=True)
+
+
+class Feedback(Base):
+    """Feedback a user sent from the app. Only admins can read it."""
+
+    __tablename__ = "feedback"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    rating: Mapped[int | None] = mapped_column(default=None)  # 1-5
+    message: Mapped[str] = mapped_column(Text, default="")
+    contact_ok: Mapped[bool] = mapped_column(default=False)  # may we email them back?
+    source: Mapped[str] = mapped_column(String(20), default="menu")  # menu or survey
+    created_at: Mapped[dt.datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
 
 
 class PasswordReset(Base):

@@ -182,6 +182,8 @@ Interactive docs are served at `/docs` when running locally.
 | POST   | `/api/auth/login`                      | Log in → `{token, user}`                      |
 | POST   | `/api/auth/forgot-password`            | Email a 6-digit reset code: `{email}` (same answer whether or not the account exists) |
 | POST   | `/api/auth/reset-password`             | `{email, code, password}` → new password, other sessions signed out, `{token, user}` |
+| POST   | `/api/feedback`                        | Send private feedback: `{rating 1-5, message, contact_ok, source}` |
+| GET    | `/api/admin/stats`                     | Admin only: sign-ups, active users, feature use and feedback (404 for everyone else) |
 | GET    | `/api/auth/me`                         | The signed-in user                            |
 | POST   | `/api/auth/logout`                     | End this session                              |
 | DELETE | `/api/auth/account`                    | Delete the account and all its data: `{password}` |
@@ -235,6 +237,7 @@ Open http://localhost:8000 and create an account. With no `DATABASE_URL` set, da
 | `CORS_ORIGINS` | none | Extra allowed origins (the iPhone app's `capacitor://localhost` is always allowed) |
 | `SMTP_USER` / `SMTP_PASSWORD` | none | Account that sends password reset codes (for Gmail, the address and an app password). Without them, "Forgot password?" says reset isn't available. |
 | `SMTP_HOST` / `SMTP_PORT` / `EMAIL_FROM` | `smtp.gmail.com` / `587` / `Elevate Plate <SMTP_USER>` | Optional email settings |
+| `ADMIN_EMAILS` | none | Comma-separated account emails that see the private **Admin** tab (sign-ups, active users, generator use, feedback). Activity is tracked on the website only, not the iPhone app. |
 
 ### Tests and linting
 

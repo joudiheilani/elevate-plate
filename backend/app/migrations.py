@@ -24,6 +24,7 @@ _NEW_COLUMNS = (
     ("recipes", "carbs_g", "FLOAT"),
     ("recipes", "fat_g", "FLOAT"),
     ("meal_plan_entries", "portions", "FLOAT NOT NULL DEFAULT 1"),
+    ("users", "last_seen_at", "TIMESTAMP WITH TIME ZONE"),
     ("profile", "goal_calories", "FLOAT"),
     ("profile", "goal_protein_g", "FLOAT"),
     ("profile", "goal_carbs_g", "FLOAT"),

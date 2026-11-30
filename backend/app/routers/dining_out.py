@@ -1,11 +1,12 @@
 import datetime as dt
 
-from fastapi import APIRouter, HTTPException, Response, status
+from fastapi import APIRouter, HTTPException, Request, Response, status
 from sqlalchemy import delete, select
 
 from ..deps import CurrentUser, DbSession
 from ..models import DiningOut, MealPlanEntry
 from ..schemas import DiningOutIn, DiningOutOut
+from ..services import activity
 from .plan import week_dining_stmt
 
 router = APIRouter(prefix="/api/dining-out", tags=["dining out"])
@@ -18,13 +19,14 @@ def list_dining_out(start: dt.date, db: DbSession, user: CurrentUser):
 
 
 @router.put("", response_model=DiningOutOut)
-def set_dining_out(payload: DiningOutIn, db: DbSession, user: CurrentUser):
+def set_dining_out(payload: DiningOutIn, request: Request, db: DbSession, user: CurrentUser):
     """Mark a meal slot as eaten out, replacing any recipe planned there."""
     slot = (DiningOut.user_id == user.id, DiningOut.day == payload.day)
     entry = db.scalar(select(DiningOut).where(*slot, DiningOut.meal_type == payload.meal_type))
     if entry is None:
         entry = DiningOut(user_id=user.id, day=payload.day, meal_type=payload.meal_type)
         db.add(entry)
+        activity.record(db, request, user, activity.DINING_OUT)
     entry.note = payload.note
     entry.cost = payload.cost
     db.execute(

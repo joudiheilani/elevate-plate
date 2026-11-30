@@ -90,6 +90,7 @@
         <button class="tab" data-view="pantry" role="tab"><i data-lucide="refrigerator"></i><span>Pantry</span></button>
         <button class="tab" data-view="shopping" role="tab"><i data-lucide="shopping-cart"></i><span>Shopping</span></button>
         <button class="tab" data-view="preferences" role="tab"><i data-lucide="sliders-horizontal"></i><span>Diet</span></button>
+        <button class="tab" data-view="admin" role="tab" id="admin-tab" hidden><i data-lucide="chart-column"></i><span>Admin</span></button>
       </nav>
       <div class="topbar-actions">
         <button class="budget-chip" data-goto="shopping" title="This week's estimated groceries vs. your budget">
@@ -483,7 +484,26 @@
           </div>
         </div>
       </section>
+      <!-- ============ Admin (only shown to accounts in ADMIN_EMAILS) ============ -->
+      <section id="view-admin" class="view">
+        <div class="page-head">
+          <div>
+            <h1>Admin</h1>
+            <p class="subtle">Only you can see this. Sign-ups, activity and feedback from the website.</p>
+          </div>
+          <button class="btn" id="admin-refresh"><i data-lucide="refresh-cw"></i>Refresh</button>
+        </div>
+        <div id="admin-body"><p class="empty">Loading...</p></div>
+      </section>
     </main>
+
+    <!-- One-time survey card, shown after someone saves their first generated week -->
+    <aside class="survey-card" id="survey-card" hidden aria-label="Quick feedback">
+      <button class="icon-btn survey-close" id="survey-close" aria-label="Not now"><i data-lucide="x"></i></button>
+      <p class="survey-title">How's Elevate Plate so far?</p>
+      <div class="stars" id="survey-stars"><button type="button" class="star" data-rating="1" aria-label="1 out of 5"><i data-lucide="star"></i></button><button type="button" class="star" data-rating="2" aria-label="2 out of 5"><i data-lucide="star"></i></button><button type="button" class="star" data-rating="3" aria-label="3 out of 5"><i data-lucide="star"></i></button><button type="button" class="star" data-rating="4" aria-label="4 out of 5"><i data-lucide="star"></i></button><button type="button" class="star" data-rating="5" aria-label="5 out of 5"><i data-lucide="star"></i></button></div>
+      <button class="link-btn" id="survey-later">Not now</button>
+    </aside>
 
     <!-- Recipe editor -->
     <dialog id="recipe-dialog">
@@ -547,6 +567,7 @@
         </div>
 
         <div class="account-actions">
+          <button class="btn" id="open-feedback"><i data-lucide="message-square-heart"></i>Send feedback</button>
           <button class="btn" id="sign-out"><i data-lucide="log-out"></i>Sign out</button>
           <a class="btn" href="privacy.html" target="_blank" rel="noopener"><i data-lucide="shield"></i>Privacy</a>
           <a class="btn" href="support.html" target="_blank" rel="noopener"><i data-lucide="life-buoy"></i>Support</a>
@@ -561,6 +582,24 @@
           </form>
         </details>
       </div>
+    </dialog>
+
+    <!-- Feedback (private: only the developer sees it) -->
+    <dialog id="feedback-dialog">
+      <form id="feedback-form" class="feedback-form" method="dialog">
+        <h2>Send feedback</h2>
+        <p class="subtle">What's working, what's missing, what's confusing? Only the Elevate Plate team sees this.</p>
+        <div class="stars" id="feedback-stars" role="radiogroup" aria-label="Rating"><button type="button" class="star" data-rating="1" aria-label="1 out of 5"><i data-lucide="star"></i></button><button type="button" class="star" data-rating="2" aria-label="2 out of 5"><i data-lucide="star"></i></button><button type="button" class="star" data-rating="3" aria-label="3 out of 5"><i data-lucide="star"></i></button><button type="button" class="star" data-rating="4" aria-label="4 out of 5"><i data-lucide="star"></i></button><button type="button" class="star" data-rating="5" aria-label="5 out of 5"><i data-lucide="star"></i></button></div>
+        <label class="auth-field"><span>Your thoughts <span class="subtle">(optional)</span></span>
+          <textarea name="message" rows="5" maxlength="2000" placeholder="I'd love it if the app could..."></textarea>
+        </label>
+        <label class="check-row"><input type="checkbox" name="contact_ok" /> You can email me about this</label>
+        <p class="auth-error" id="feedback-error" role="alert" hidden></p>
+        <div class="dialog-actions">
+          <button type="button" class="btn ghost" id="cancel-feedback">Cancel</button>
+          <button type="submit" class="btn primary"><i data-lucide="send"></i>Send</button>
+        </div>
+      </form>
     </dialog>
 
     <div id="toast" class="toast" role="status" aria-live="polite"></div>

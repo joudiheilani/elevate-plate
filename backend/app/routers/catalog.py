@@ -1,10 +1,11 @@
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, HTTPException, Request, status
 from sqlalchemy import func, select
 
 from ..data.catalog import CATALOG, CATALOG_BY_NAME
 from ..deps import CurrentUser, DbSession
 from ..models import Recipe
 from ..schemas import CatalogAddIn, CatalogRecipeOut, IngredientIn, RecipeOut
+from ..services import activity
 from ..services.matching import find_conflicts
 from ..services.nutrition import recipe_nutrition
 from ..services.pricing import cost_per_serving
@@ -45,7 +46,7 @@ def list_catalog(db: DbSession, user: CurrentUser):
 
 
 @router.post("/add", response_model=RecipeOut, status_code=status.HTTP_201_CREATED)
-def add_to_library(payload: CatalogAddIn, db: DbSession, user: CurrentUser):
+def add_to_library(payload: CatalogAddIn, request: Request, db: DbSession, user: CurrentUser):
     """Copy a built-in recipe into the user's library."""
     entry = CATALOG_BY_NAME.get(payload.name.lower())
     if entry is None:
@@ -59,6 +60,7 @@ def add_to_library(payload: CatalogAddIn, db: DbSession, user: CurrentUser):
     recipe = entry.to_model()
     recipe.user_id = user.id
     db.add(recipe)
+    activity.record(db, request, user, activity.CATALOG_ADD)
     db.commit()
     db.refresh(recipe)
     return to_recipe_out(recipe, all_restrictions(db, user))

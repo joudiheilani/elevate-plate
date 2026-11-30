@@ -1,7 +1,7 @@
 import datetime as dt
 import re
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import selectinload
 
@@ -9,6 +9,7 @@ from ..data.catalog import CATALOG_BY_NAME
 from ..deps import CurrentUser, DbSession
 from ..models import DiningOut, FoodRestriction, MealPlanEntry, PantryItem, Recipe
 from ..schemas import ApplyPlanIn, ApplyPlanOut, GeneratedPlan, GenerateRequest
+from ..services import activity
 from ..services.generator import MEAL_ORDER, generate_plan
 from ..services.matching import diet_restrictions
 
@@ -49,7 +50,7 @@ def _library(db, user) -> list[tuple[Recipe, tuple[str, ...]]]:
 
 
 @router.post("", response_model=GeneratedPlan)
-def generate(payload: GenerateRequest, db: DbSession, user: CurrentUser):
+def generate(payload: GenerateRequest, request: Request, db: DbSession, user: CurrentUser):
     """Preview a generated week. Nothing is saved until the plan is applied.
 
     With `fill_gaps`, meals already planned that week are kept and only empty slots
@@ -77,11 +78,14 @@ def generate(payload: GenerateRequest, db: DbSession, user: CurrentUser):
             (entry.day, entry.meal_type, entry.recipe, entry.portions or 1) for entry in entries
         ]
     library = _library(db, user) if payload.use_library else []
-    return generate_plan(payload, restrictions, pantry, planned, dining, library)
+    plan = generate_plan(payload, restrictions, pantry, planned, dining, library)
+    activity.record(db, request, user, activity.GENERATE)
+    db.commit()
+    return plan
 
 
 @router.post("/apply", response_model=ApplyPlanOut)
-def apply_plan(payload: ApplyPlanIn, db: DbSession, user: CurrentUser):
+def apply_plan(payload: ApplyPlanIn, request: Request, db: DbSession, user: CurrentUser):
     """Save a generated week: add its recipes to the library and fill the planner slots."""
     recipes: dict[str, Recipe] = {}
     added = 0
@@ -120,5 +124,6 @@ def apply_plan(payload: ApplyPlanIn, db: DbSession, user: CurrentUser):
                 DiningOut.meal_type == meal.meal_type,
             )
         )
+    activity.record(db, request, user, activity.APPLY_PLAN)
     db.commit()
     return ApplyPlanOut(recipes_added=added, meals_planned=len(payload.meals))

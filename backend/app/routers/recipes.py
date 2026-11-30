@@ -1,12 +1,13 @@
 from collections.abc import Sequence
 
-from fastapi import APIRouter, HTTPException, Response, status
+from fastapi import APIRouter, HTTPException, Request, Response, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from ..deps import CurrentUser, DbSession
 from ..models import FoodRestriction, Ingredient, PantryItem, Recipe, User
 from ..schemas import IngredientIn, MealIdea, RecipeIn, RecipeOut
+from ..services import activity
 from ..services.matching import diet_restrictions, find_conflicts, normalize, pantry_coverage
 from ..services.nutrition import recipe_nutrition
 from ..services.pricing import cost_breakdown, cost_per_serving
@@ -93,13 +94,14 @@ def meal_ideas(db: DbSession, user: CurrentUser):
 
 
 @router.post("", response_model=RecipeOut, status_code=status.HTTP_201_CREATED)
-def create_recipe(payload: RecipeIn, db: DbSession, user: CurrentUser):
+def create_recipe(payload: RecipeIn, request: Request, db: DbSession, user: CurrentUser):
     recipe = Recipe(
         **payload.model_dump(exclude={"ingredients"}),
         user_id=user.id,
         ingredients=build_ingredients(payload.ingredients),
     )
     db.add(recipe)
+    activity.record(db, request, user, activity.RECIPE_CREATE)
     db.commit()
     db.refresh(recipe)
     return to_recipe_out(recipe, all_restrictions(db, user))

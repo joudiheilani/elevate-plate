@@ -12,9 +12,11 @@ from sqlalchemy.orm import Session
 from .database import Base, engine, get_db
 from .migrations import migrate
 from .routers import (
+    admin,
     auth,
     catalog,
     dining_out,
+    feedback,
     generator,
     groceries,
     pantry,
@@ -55,6 +57,8 @@ app.add_middleware(
     allow_headers=["Authorization", "Content-Type"],
 )
 app.include_router(auth.router)
+app.include_router(admin.router)
+app.include_router(feedback.router)
 app.include_router(recipes.router)
 app.include_router(catalog.router)
 app.include_router(plan.router)

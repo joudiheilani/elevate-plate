@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from .database import get_db
 from .models import AuthToken, User
+from .services import activity
 from .services.auth import hash_token
 
 DbSession = Annotated[Session, Depends(get_db)]
@@ -38,6 +39,7 @@ def get_current_user(request: Request, db: DbSession) -> User:
         db.commit()
         raise _unauthorized("Your session has ended. Please sign in again.")
     request.state.auth_token_id = session.id
+    activity.touch(db, request, session.user)
     return session.user
 
 

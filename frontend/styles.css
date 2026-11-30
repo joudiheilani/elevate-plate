@@ -681,6 +681,46 @@ body.signed-out .topbar, body.signed-out main, body.signed-out .offline-banner {
 .head-actions { display: flex; gap: 10px; flex-wrap: wrap; }
 
 #account-dialog { width: min(480px, calc(100% - 32px)); }
+
+/* ---------- Feedback ---------- */
+#feedback-dialog { width: min(480px, calc(100% - 32px)); }
+.feedback-form { padding: 26px; display: flex; flex-direction: column; gap: 14px; }
+.feedback-form h2 { margin: 0; }
+.stars { display: flex; gap: 6px; }
+.star { display: grid; place-items: center; width: 42px; height: 42px; border: var(--border); border-radius: 12px; background: var(--card); cursor: pointer; box-shadow: var(--hard-sm); transition: transform 0.15s var(--spring), background 0.15s; }
+.star .lucide { width: 22px; height: 22px; }
+.star:hover { transform: translateY(-2px); }
+.star.on { background: var(--yellow); }
+.star.on .lucide { fill: var(--ink); }
+.check-row { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 0.9rem; }
+.check-row input[type="checkbox"] { flex: none; width: 20px; height: 20px; margin: 0; padding: 0; box-shadow: none; accent-color: var(--ink); cursor: pointer; }
+.survey-card {
+  position: fixed; right: 20px; bottom: 20px; z-index: 40; width: min(320px, calc(100% - 40px));
+  display: flex; flex-direction: column; gap: 10px; padding: 18px; border: var(--border); border-radius: 18px;
+  background: var(--card); box-shadow: var(--hard); animation: pop-in 0.5s var(--spring) both;
+}
+.survey-title { margin: 0 28px 0 0; font-family: var(--display); font-weight: 700; }
+.survey-close { position: absolute; top: 10px; right: 10px; }
+.survey-card .link-btn { align-self: flex-start; }
+
+/* ---------- Admin ---------- */
+.admin-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 16px; margin-bottom: 26px; }
+.admin-tile { padding: 16px; border: var(--border); border-radius: 16px; background: var(--card); box-shadow: var(--hard-sm); }
+.admin-tile strong { display: block; font-family: var(--display); font-size: 2rem; line-height: 1.1; }
+.admin-tile span { color: var(--muted); font-size: 0.85rem; font-weight: 600; }
+.admin-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 22px; margin-bottom: 26px; }
+.bars { display: flex; align-items: flex-end; gap: 3px; height: 150px; padding-top: 8px; }
+.bar { flex: 1; min-width: 4px; background: var(--mint); border: 2px solid var(--ink); border-radius: 4px 4px 0 0; min-height: 2px; }
+.bar.zero { background: transparent; border-color: var(--shade); border-bottom-color: var(--ink); }
+.bars-axis { display: flex; justify-content: space-between; color: var(--muted); font-size: 0.75rem; font-weight: 600; margin-top: 6px; }
+.usage-list { list-style: none; margin: 0; padding: 0; }
+.usage-list li { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px dashed var(--shade); font-weight: 600; }
+.usage-list li strong { font-family: var(--display); }
+.feedback-list { display: flex; flex-direction: column; gap: 14px; }
+.feedback-item { padding: 14px 16px; border: var(--border); border-radius: 14px; background: var(--paper); }
+.feedback-item .meta { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; color: var(--muted); font-size: 0.82rem; font-weight: 600; }
+.feedback-item .rating { color: var(--ink); letter-spacing: 1px; }
+.feedback-item p { margin: 8px 0 0; white-space: pre-wrap; }
 .account-panel { padding: 26px; display: flex; flex-direction: column; gap: 20px; }
 .account-head { display: flex; align-items: center; gap: 14px; }
 .account-head h2 { margin: 0; font-size: 1.2rem; }
