@@ -302,21 +302,9 @@ class FeedbackIn(BaseModel):
     source: Literal["menu", "survey"] = "menu"
 
 
-class FeedbackOut(BaseModel):
-    id: int
-    rating: int | None
-    message: str
-    contact_ok: bool
-    source: str
-    email: str  # who sent it (shown only on the admin dashboard)
-
-
 class AdminStats(BaseModel):
     total_users: int
     active_users_7d: int
-    feedback_count: int
-    feedback: list[FeedbackOut]  # newest first
-    tracking_note: str
 
 
 class ProfileData(BaseModel):

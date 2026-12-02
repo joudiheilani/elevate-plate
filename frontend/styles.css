@@ -704,15 +704,11 @@ body.signed-out .topbar, body.signed-out main, body.signed-out .offline-banner {
 .survey-card .link-btn { align-self: flex-start; }
 
 /* ---------- Admin ---------- */
-.admin-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 280px)); gap: 16px; margin-bottom: 26px; }
+.admin-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 280px)); gap: 16px; }
 .admin-tile { padding: 16px; border: var(--border); border-radius: 16px; background: var(--card); box-shadow: var(--hard-sm); }
 .admin-tile strong { display: block; font-family: var(--display); font-size: 2rem; line-height: 1.1; }
 .admin-tile span { color: var(--muted); font-size: 0.85rem; font-weight: 600; }
-.feedback-list { display: flex; flex-direction: column; gap: 14px; }
-.feedback-item { padding: 14px 16px; border: var(--border); border-radius: 14px; background: var(--paper); }
-.feedback-item .meta { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; color: var(--muted); font-size: 0.82rem; font-weight: 600; }
-.feedback-item .rating { color: var(--ink); letter-spacing: 1px; }
-.feedback-item p { margin: 8px 0 0; white-space: pre-wrap; }
+
 .account-panel { padding: 26px; display: flex; flex-direction: column; gap: 20px; }
 .account-head { display: flex; align-items: center; gap: 14px; }
 .account-head h2 { margin: 0; font-size: 1.2rem; }

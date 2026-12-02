@@ -1,7 +1,7 @@
 import pytest
 from sqlalchemy.orm import Session
 
-from backend.app.models import UsageEvent
+from backend.app.models import Feedback, UsageEvent
 
 from .test_generator import generate
 
@@ -78,7 +78,7 @@ def test_iphone_app_requests_are_not_tracked(admin, anon, db_engine):
     assert stats["active_users_7d"] == 1  # only the admin (web); the phone user isn't tracked
 
 
-def test_feedback_is_private_to_admins(admin, client):
+def test_feedback_is_saved_but_not_on_the_dashboard_yet(admin, client, db_engine):
     assert client.post("/api/feedback", json={}).status_code == 422
     assert client.post("/api/feedback", json={"rating": 6}).status_code == 422
     sent = client.post(
@@ -88,16 +88,19 @@ def test_feedback_is_private_to_admins(admin, client):
     assert sent.status_code == 201
     client.post("/api/feedback", json={"rating": 2})
     stats = admin.get("/api/admin/stats").json()
-    assert stats["feedback_count"] == 2
-    newest, oldest = stats["feedback"]
-    assert oldest["message"] == "Love the planner" and oldest["email"] == "alice@example.com"
-    assert oldest["contact_ok"] is True and oldest["source"] == "survey"
-    assert newest["rating"] == 2
-    assert "created_at" not in newest
+    assert set(stats) == {"total_users", "active_users_7d"}
+    with Session(db_engine) as db:
+        rows = db.query(Feedback).order_by(Feedback.id).all()
+    oldest, newest = rows
+    assert oldest.message == "Love the planner" and oldest.rating == 4
+    assert oldest.contact_ok is True and oldest.source == "survey"
+    assert newest.rating == 2
 
 
-def test_deleting_an_account_removes_its_activity_and_feedback(admin, client):
+def test_deleting_an_account_removes_its_activity_and_feedback(admin, client, db_engine):
     client.post("/api/feedback", json={"rating": 5})
     client.request("DELETE", "/api/auth/account", json={"password": "correct horse battery"})
     stats = admin.get("/api/admin/stats").json()
-    assert stats["total_users"] == 1 and stats["feedback_count"] == 0
+    assert stats["total_users"] == 1
+    with Session(db_engine) as db:
+        assert db.query(Feedback).count() == 0
