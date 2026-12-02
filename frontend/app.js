@@ -1680,16 +1680,6 @@ $("#feedback-form").addEventListener("submit", (event) => {
 // Admin dashboard (only for accounts in ADMIN_EMAILS; the server enforces it)
 // =====================================================================
 
-function barChart(series, label) {
-  const max = Math.max(1, ...series.map((d) => d.count));
-  const total = series.reduce((sum, d) => sum + d.count, 0);
-  const fmt = (iso) => parseIsoDate(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" });
-  const bars = series.map((d) =>
-    `<div class="bar ${d.count ? "" : "zero"}" style="height:${(d.count / max) * 100}%" title="${fmt(d.day)}: ${d.count} ${label}"></div>`).join("");
-  return `<div class="bars" role="img" aria-label="${total} ${label} in the last 30 days">${bars}</div>
-    <div class="bars-axis"><span>${fmt(series[0].day)}</span><span>Today</span></div>`;
-}
-
 async function renderAdmin() {
   if (!state.user?.is_admin) return switchView("home");
   const body = $("#admin-body");
@@ -1706,7 +1696,6 @@ async function renderAdmin() {
     ? s.feedback.map((f) => `<div class="feedback-item">
         <div class="meta"><span class="rating">${stars(f.rating)}</span>
           <span>${escapeHtml(f.email)}</span>
-          <span>${new Date(f.created_at).toLocaleString()}</span>
           <span class="pill">${f.source === "survey" ? "Survey" : "Menu"}</span>
           ${f.contact_ok ? `<span class="pill money">OK to email</span>` : ""}</div>
         ${f.message ? `<p>${escapeHtml(f.message)}</p>` : ""}
@@ -1715,15 +1704,12 @@ async function renderAdmin() {
   body.innerHTML = `
     <div class="admin-tiles">
       ${tile(s.total_users, "total sign-ups")}
-      ${tile(s.new_users_7d, "new this week")}
       ${tile(s.active_users_7d, "active in the last 7 days")}
       ${tile(s.active_users_30d, "active in the last 30 days")}
       ${tile(s.generator_users, "people who used the generator")}
       ${tile(s.average_rating ?? "–", `average rating (${s.feedback_count} responses)`)}
     </div>
     <div class="admin-grid">
-      <div class="card"><h2>Sign-ups per day</h2>${barChart(s.signups_by_day, "sign-ups")}</div>
-      <div class="card"><h2>Active people per day</h2>${barChart(s.active_by_day, "active people")}</div>
       <div class="card"><h2>Feature use</h2><ul class="usage-list">
         <li><span>Weeks generated</span><strong>${s.generations}</strong></li>
         <li><span>Generated weeks saved to the planner</span><strong>${s.plans_saved}</strong></li>

@@ -709,10 +709,6 @@ body.signed-out .topbar, body.signed-out main, body.signed-out .offline-banner {
 .admin-tile strong { display: block; font-family: var(--display); font-size: 2rem; line-height: 1.1; }
 .admin-tile span { color: var(--muted); font-size: 0.85rem; font-weight: 600; }
 .admin-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 22px; margin-bottom: 26px; }
-.bars { display: flex; align-items: flex-end; gap: 3px; height: 150px; padding-top: 8px; }
-.bar { flex: 1; min-width: 4px; background: var(--mint); border: 2px solid var(--ink); border-radius: 4px 4px 0 0; min-height: 2px; }
-.bar.zero { background: transparent; border-color: var(--shade); border-bottom-color: var(--ink); }
-.bars-axis { display: flex; justify-content: space-between; color: var(--muted); font-size: 0.75rem; font-weight: 600; margin-top: 6px; }
 .usage-list { list-style: none; margin: 0; padding: 0; }
 .usage-list li { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px dashed var(--shade); font-weight: 600; }
 .usage-list li strong { font-family: var(--display); }

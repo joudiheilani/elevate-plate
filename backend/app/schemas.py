@@ -308,18 +308,11 @@ class FeedbackOut(BaseModel):
     message: str
     contact_ok: bool
     source: str
-    created_at: dt.datetime
     email: str  # who sent it (shown only on the admin dashboard)
-
-
-class DailyCount(BaseModel):
-    day: dt.date
-    count: int
 
 
 class AdminStats(BaseModel):
     total_users: int
-    new_users_7d: int
     active_users_7d: int
     active_users_30d: int
     generator_users: int  # accounts that have generated at least one week
@@ -328,8 +321,6 @@ class AdminStats(BaseModel):
     recipes_created: int
     recipes_added_from_collection: int
     dining_out_marked: int
-    signups_by_day: list[DailyCount]  # last 30 days, oldest first
-    active_by_day: list[DailyCount]  # accounts with any activity that day, last 30 days
     feedback_count: int
     average_rating: float | None
     feedback: list[FeedbackOut]  # newest first

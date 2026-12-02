@@ -41,13 +41,14 @@ def test_counts_signups_activity_and_generator_use(admin, sign_up):
     bob.post("/api/recipes", json={"name": "Toast", "servings": 1})
 
     stats = admin.get("/api/admin/stats").json()
-    assert stats["total_users"] == 2 and stats["new_users_7d"] == 2
+    assert stats["total_users"] == 2
     assert stats["active_users_7d"] == 2
     assert stats["generator_users"] == 1 and stats["generations"] == 3
     assert stats["plans_saved"] == 1
     assert stats["recipes_added_from_collection"] == 1 and stats["recipes_created"] == 1
-    assert len(stats["signups_by_day"]) == 30 and stats["signups_by_day"][-1]["count"] == 2
-    assert stats["active_by_day"][-1]["count"] == 2
+    # Nothing reveals when people signed up or were active.
+    for hidden in ("signups_by_day", "active_by_day", "new_users_7d"):
+        assert hidden not in stats
 
 
 def test_iphone_app_requests_are_not_tracked(admin, anon, db_engine):
@@ -89,6 +90,7 @@ def test_feedback_is_private_to_admins(admin, client):
     assert oldest["message"] == "Love the planner" and oldest["email"] == "alice@example.com"
     assert oldest["contact_ok"] is True and oldest["source"] == "survey"
     assert newest["rating"] == 2
+    assert "created_at" not in newest
 
 
 def test_deleting_an_account_removes_its_activity_and_feedback(admin, client):
