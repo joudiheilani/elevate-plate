@@ -704,14 +704,10 @@ body.signed-out .topbar, body.signed-out main, body.signed-out .offline-banner {
 .survey-card .link-btn { align-self: flex-start; }
 
 /* ---------- Admin ---------- */
-.admin-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 16px; margin-bottom: 26px; }
+.admin-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 280px)); gap: 16px; margin-bottom: 26px; }
 .admin-tile { padding: 16px; border: var(--border); border-radius: 16px; background: var(--card); box-shadow: var(--hard-sm); }
 .admin-tile strong { display: block; font-family: var(--display); font-size: 2rem; line-height: 1.1; }
 .admin-tile span { color: var(--muted); font-size: 0.85rem; font-weight: 600; }
-.admin-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 22px; margin-bottom: 26px; }
-.usage-list { list-style: none; margin: 0; padding: 0; }
-.usage-list li { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px dashed var(--shade); font-weight: 600; }
-.usage-list li strong { font-family: var(--display); }
 .feedback-list { display: flex; flex-direction: column; gap: 14px; }
 .feedback-item { padding: 14px 16px; border: var(--border); border-radius: 14px; background: var(--paper); }
 .feedback-item .meta { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; color: var(--muted); font-size: 0.82rem; font-weight: 600; }

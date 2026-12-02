@@ -314,15 +314,7 @@ class FeedbackOut(BaseModel):
 class AdminStats(BaseModel):
     total_users: int
     active_users_7d: int
-    active_users_30d: int
-    generator_users: int  # accounts that have generated at least one week
-    generations: int
-    plans_saved: int
-    recipes_created: int
-    recipes_added_from_collection: int
-    dining_out_marked: int
     feedback_count: int
-    average_rating: float | None
     feedback: list[FeedbackOut]  # newest first
     tracking_note: str
 

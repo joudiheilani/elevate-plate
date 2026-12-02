@@ -1,4 +1,5 @@
 import pytest
+from sqlalchemy.orm import Session
 
 from backend.app.models import UsageEvent
 
@@ -27,7 +28,7 @@ def test_nobody_is_admin_without_the_setting(client, monkeypatch):
     assert client.get("/api/admin/stats").status_code == 404
 
 
-def test_counts_signups_activity_and_generator_use(admin, sign_up):
+def test_counts_signups_activity_and_generator_use(admin, sign_up, db_engine):
     bob = sign_up("bob@example.com")
     generate(bob)
     generate(bob)
@@ -43,17 +44,19 @@ def test_counts_signups_activity_and_generator_use(admin, sign_up):
     stats = admin.get("/api/admin/stats").json()
     assert stats["total_users"] == 2
     assert stats["active_users_7d"] == 2
-    assert stats["generator_users"] == 1 and stats["generations"] == 3
-    assert stats["plans_saved"] == 1
-    assert stats["recipes_added_from_collection"] == 1 and stats["recipes_created"] == 1
+    # Feature use is still recorded, just not shown on the dashboard.
+    for hidden in ("generations", "generator_users", "plans_saved", "active_users_30d"):
+        assert hidden not in stats
+    with Session(db_engine) as db:
+        kinds = [e.kind for e in db.query(UsageEvent)]
+    assert kinds.count("generate") == 3 and kinds.count("apply_plan") == 1
+    assert kinds.count("catalog_add") == 1 and kinds.count("recipe_create") == 1
     # Nothing reveals when people signed up or were active.
     for hidden in ("signups_by_day", "active_by_day", "new_users_7d"):
         assert hidden not in stats
 
 
 def test_iphone_app_requests_are_not_tracked(admin, anon, db_engine):
-    from sqlalchemy.orm import Session
-
     r = anon.post(
         "/api/auth/signup",
         json={"email": "phone@example.com", "password": "correct horse battery"},
@@ -72,7 +75,7 @@ def test_iphone_app_requests_are_not_tracked(admin, anon, db_engine):
         )
     stats = admin.get("/api/admin/stats").json()
     assert stats["total_users"] == 2  # sign-ups still count
-    assert stats["generations"] == 0
+    assert stats["active_users_7d"] == 1  # only the admin (web); the phone user isn't tracked
 
 
 def test_feedback_is_private_to_admins(admin, client):
@@ -85,7 +88,7 @@ def test_feedback_is_private_to_admins(admin, client):
     assert sent.status_code == 201
     client.post("/api/feedback", json={"rating": 2})
     stats = admin.get("/api/admin/stats").json()
-    assert stats["feedback_count"] == 2 and stats["average_rating"] == 3.0
+    assert stats["feedback_count"] == 2
     newest, oldest = stats["feedback"]
     assert oldest["message"] == "Love the planner" and oldest["email"] == "alice@example.com"
     assert oldest["contact_ok"] is True and oldest["source"] == "survey"

@@ -1705,20 +1705,8 @@ async function renderAdmin() {
     <div class="admin-tiles">
       ${tile(s.total_users, "total sign-ups")}
       ${tile(s.active_users_7d, "active in the last 7 days")}
-      ${tile(s.active_users_30d, "active in the last 30 days")}
-      ${tile(s.generator_users, "people who used the generator")}
-      ${tile(s.average_rating ?? "–", `average rating (${s.feedback_count} responses)`)}
     </div>
-    <div class="admin-grid">
-      <div class="card"><h2>Feature use</h2><ul class="usage-list">
-        <li><span>Weeks generated</span><strong>${s.generations}</strong></li>
-        <li><span>Generated weeks saved to the planner</span><strong>${s.plans_saved}</strong></li>
-        <li><span>Recipes added from the collection</span><strong>${s.recipes_added_from_collection}</strong></li>
-        <li><span>Recipes written by users</span><strong>${s.recipes_created}</strong></li>
-        <li><span>Meals marked as dining out</span><strong>${s.dining_out_marked}</strong></li>
-      </ul></div>
-    </div>
-    <div class="card"><h2>Feedback</h2><div class="feedback-list">${feedback}</div></div>
+    <div class="card"><h2>Feedback (${s.feedback_count})</h2><div class="feedback-list">${feedback}</div></div>
     <p class="hint with-icon">${icon("info")}${escapeHtml(s.tracking_note)}</p>`;
   refreshIcons();
 }
