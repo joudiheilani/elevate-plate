@@ -588,12 +588,11 @@
     <dialog id="feedback-dialog">
       <form id="feedback-form" class="feedback-form" method="dialog">
         <h2>Send feedback</h2>
-        <p class="subtle">What's working, what's missing, what's confusing? Only the Elevate Plate team sees this.</p>
+        <p class="subtle">What's working, what's missing, what's confusing? Your feedback is anonymous: we don't save your name or email with it.</p>
         <div class="stars" id="feedback-stars" role="radiogroup" aria-label="Rating"><button type="button" class="star" data-rating="1" aria-label="1 out of 5"><i data-lucide="star"></i></button><button type="button" class="star" data-rating="2" aria-label="2 out of 5"><i data-lucide="star"></i></button><button type="button" class="star" data-rating="3" aria-label="3 out of 5"><i data-lucide="star"></i></button><button type="button" class="star" data-rating="4" aria-label="4 out of 5"><i data-lucide="star"></i></button><button type="button" class="star" data-rating="5" aria-label="5 out of 5"><i data-lucide="star"></i></button></div>
         <label class="auth-field"><span>Your thoughts <span class="subtle">(optional)</span></span>
           <textarea name="message" rows="5" maxlength="2000" placeholder="I'd love it if the app could..."></textarea>
         </label>
-        <label class="check-row"><input type="checkbox" name="contact_ok" /> You can email me about this</label>
         <p class="auth-error" id="feedback-error" role="alert" hidden></p>
         <div class="dialog-actions">
           <button type="button" class="btn ghost" id="cancel-feedback">Cancel</button>

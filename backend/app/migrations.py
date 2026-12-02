@@ -10,7 +10,7 @@ from sqlalchemy import inspect, text, update
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 
-from .models import OWNED_MODELS
+from .models import OWNED_MODELS, Feedback
 
 # Old app-wide unique constraints that must become per-user.
 _LEGACY_UNIQUES = {
@@ -69,6 +69,9 @@ def migrate(engine: Engine) -> list[str]:
                 conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {column} {sql_type}"))
                 applied.append(f"added {table}.{column}")
 
+        if "feedback" in tables:
+            applied += _anonymize_feedback(conn, inspector, is_postgres)
+
         # SQLite can't drop constraints; it's only used for local development, where
         # deleting mealplanner.db gives a fresh schema.
         if is_postgres:
@@ -111,6 +114,35 @@ def migrate(engine: Engine) -> list[str]:
                 )
             )
     return applied
+
+
+def _anonymize_feedback(conn, inspector, is_postgres: bool) -> list[str]:
+    """Feedback is anonymous: make feedback.user_id optional and clear any stored sender."""
+    steps = []
+    user_id = next(c for c in inspector.get_columns("feedback") if c["name"] == "user_id")
+    if not user_id["nullable"]:
+        if is_postgres:
+            conn.execute(text("ALTER TABLE feedback ALTER COLUMN user_id DROP NOT NULL"))
+        else:
+            # SQLite can't change a column's NOT NULL, so rebuild the (small) table.
+            conn.execute(text("DROP INDEX IF EXISTS ix_feedback_user_id"))
+            conn.execute(text("ALTER TABLE feedback RENAME TO feedback_old"))
+            Feedback.__table__.create(conn)
+            conn.execute(
+                text(
+                    "INSERT INTO feedback (id, rating, message, contact_ok, source, created_at) "
+                    "SELECT id, rating, message, 0, source, created_at FROM feedback_old"
+                )
+            )
+            conn.execute(text("DROP TABLE feedback_old"))
+        steps.append("made feedback.user_id optional")
+    cleared = conn.execute(
+        text("UPDATE feedback SET user_id = NULL, contact_ok = :no WHERE user_id IS NOT NULL"),
+        {"no": False},
+    ).rowcount
+    if cleared:
+        steps.append(f"anonymized {cleared} feedback rows")
+    return steps
 
 
 def claim_unowned_rows(db: Session, user_id: int) -> None:

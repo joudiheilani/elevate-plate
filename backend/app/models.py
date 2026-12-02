@@ -54,15 +54,21 @@ class UsageEvent(Base):
 
 
 class Feedback(Base):
-    """Feedback a user sent from the app. Only admins can read it."""
+    """Anonymous feedback sent from the app. Only admins can read it.
+
+    It isn't linked to the account that sent it: `user_id` and `contact_ok` are kept
+    only so older databases stay compatible, and are always empty / False.
+    """
 
     __tablename__ = "feedback"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    user_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), index=True, nullable=True, default=None
+    )
     rating: Mapped[int | None] = mapped_column(default=None)  # 1-5
     message: Mapped[str] = mapped_column(Text, default="")
-    contact_ok: Mapped[bool] = mapped_column(default=False)  # may we email them back?
+    contact_ok: Mapped[bool] = mapped_column(default=False)
     source: Mapped[str] = mapped_column(String(20), default="menu")  # menu or survey
     created_at: Mapped[dt.datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()

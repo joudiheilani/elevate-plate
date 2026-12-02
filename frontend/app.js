@@ -1669,7 +1669,7 @@ $("#feedback-form").addEventListener("submit", (event) => {
   run(async () => {
     await api("/api/feedback", {
       method: "POST",
-      body: { rating, message, contact_ok: f.contact_ok.checked, source: feedbackSource },
+      body: { rating, message, source: feedbackSource },
     });
     writeSetting(surveyKey(), "answered");
     $("#feedback-dialog").close();
@@ -1691,11 +1691,20 @@ async function renderAdmin() {
     return;
   }
   const tile = (value, text) => `<div class="admin-tile"><strong>${value}</strong><span>${text}</span></div>`;
+  const stars = (n) => (n ? "★".repeat(n) + "☆".repeat(5 - n) : "No rating");
+  const feedback = s.feedback.length
+    ? s.feedback.map((f) => `<div class="feedback-item">
+        <div class="meta"><span class="rating">${stars(f.rating)}</span>
+          <span class="pill">${f.source === "survey" ? "Survey" : "Menu"}</span></div>
+        ${f.message ? `<p>${escapeHtml(f.message)}</p>` : ""}
+      </div>`).join("")
+    : `<p class="empty">${icon("message-square")}No feedback yet.</p>`;
   body.innerHTML = `
     <div class="admin-tiles">
       ${tile(s.total_users, "total sign-ups")}
       ${tile(s.active_users_7d, "active in the last 7 days")}
-    </div>`;
+    </div>
+    <div class="card"><h2>Feedback (${s.feedback_count})</h2><div class="feedback-list">${feedback}</div></div>`;
   refreshIcons();
 }
 

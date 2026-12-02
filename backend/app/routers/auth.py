@@ -11,7 +11,6 @@ from ..migrations import claim_unowned_rows
 from ..models import (
     AuthToken,
     DiningOut,
-    Feedback,
     FoodRestriction,
     GroceryItem,
     Ingredient,
@@ -198,7 +197,6 @@ def delete_account(payload: DeleteAccountIn, db: DbSession, user: CurrentUser):
     db.execute(delete(AuthToken).where(AuthToken.user_id == user.id))
     db.execute(delete(PasswordReset).where(PasswordReset.user_id == user.id))
     db.execute(delete(UsageEvent).where(UsageEvent.user_id == user.id))
-    db.execute(delete(Feedback).where(Feedback.user_id == user.id))
     db.execute(delete(User).where(User.id == user.id))
     db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)

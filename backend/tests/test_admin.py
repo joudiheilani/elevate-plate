@@ -78,29 +78,60 @@ def test_iphone_app_requests_are_not_tracked(admin, anon, db_engine):
     assert stats["active_users_7d"] == 1  # only the admin (web); the phone user isn't tracked
 
 
-def test_feedback_is_saved_but_not_on_the_dashboard_yet(admin, client, db_engine):
+def test_feedback_is_anonymous_and_private_to_admins(admin, client, db_engine):
     assert client.post("/api/feedback", json={}).status_code == 422
     assert client.post("/api/feedback", json={"rating": 6}).status_code == 422
     sent = client.post(
-        "/api/feedback",
-        json={"rating": 4, "message": "Love the planner", "contact_ok": True, "source": "survey"},
+        "/api/feedback", json={"rating": 4, "message": "Love the planner", "source": "survey"}
     )
     assert sent.status_code == 201
     client.post("/api/feedback", json={"rating": 2})
+    assert client.get("/api/admin/stats").status_code == 404
     stats = admin.get("/api/admin/stats").json()
-    assert set(stats) == {"total_users", "active_users_7d"}
+    assert stats["feedback_count"] == 2
+    newest, oldest = stats["feedback"]
+    assert set(oldest) == {"id", "rating", "message", "source"}  # no email, no account
+    assert oldest["message"] == "Love the planner" and oldest["source"] == "survey"
+    assert newest["rating"] == 2
     with Session(db_engine) as db:
-        rows = db.query(Feedback).order_by(Feedback.id).all()
-    oldest, newest = rows
-    assert oldest.message == "Love the planner" and oldest.rating == 4
-    assert oldest.contact_ok is True and oldest.source == "survey"
-    assert newest.rating == 2
+        assert all(f.user_id is None for f in db.query(Feedback))
+        kinds = [e.kind for e in db.query(UsageEvent)]
+    assert "feedback" not in kinds  # sending it isn't logged either
 
 
-def test_deleting_an_account_removes_its_activity_and_feedback(admin, client, db_engine):
+def test_deleting_an_account_removes_its_activity(admin, client, db_engine):
     client.post("/api/feedback", json={"rating": 5})
+    user_id = client.get("/api/auth/me").json()["id"]
     client.request("DELETE", "/api/auth/account", json={"password": "correct horse battery"})
     stats = admin.get("/api/admin/stats").json()
     assert stats["total_users"] == 1
+    assert stats["feedback_count"] == 1  # anonymous feedback isn't tied to the account
     with Session(db_engine) as db:
-        assert db.query(Feedback).count() == 0
+        assert db.query(UsageEvent).filter(UsageEvent.user_id == user_id).count() == 0
+
+
+def test_migration_anonymizes_old_feedback(tmp_path):
+    from sqlalchemy import create_engine, text
+
+    from backend.app.migrations import migrate
+
+    engine = create_engine(f"sqlite:///{tmp_path / 'old.db'}")
+    with engine.begin() as conn:
+        conn.execute(text("CREATE TABLE users (id INTEGER PRIMARY KEY)"))
+        conn.execute(
+            text(
+                "CREATE TABLE feedback (id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL "
+                "REFERENCES users(id), rating INTEGER, message TEXT, contact_ok BOOLEAN, "
+                "source VARCHAR(20), created_at DATETIME)"
+            )
+        )
+        conn.execute(text("CREATE INDEX ix_feedback_user_id ON feedback (user_id)"))
+        conn.execute(text("INSERT INTO users (id) VALUES (7)"))
+        conn.execute(
+            text("INSERT INTO feedback VALUES (1, 7, 5, 'Great', 1, 'menu', '2026-11-30')")
+        )
+    migrate(engine)
+    migrate(engine)  # running it twice is harmless
+    with engine.connect() as conn:
+        row = conn.execute(text("SELECT user_id, contact_ok, message FROM feedback")).one()
+    assert row == (None, 0, "Great")

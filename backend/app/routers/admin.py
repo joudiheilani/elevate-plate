@@ -1,8 +1,9 @@
 """Private dashboard data. Only accounts listed in the ADMIN_EMAILS setting may read it.
 
-For now it shows only two numbers: total sign-ups and people active in the last 7 days.
-Feedback, feature use and anything about *when* people signed up are stored but not shown
-yet, so they can be added back later.
+It shows only two numbers (total sign-ups and people active in the last 7 days) plus
+the feedback list. On purpose, nothing says *when* people signed up, and feature-use
+counts aren't shown. The underlying activity events and timestamps are still stored,
+so more views can be added later.
 """
 
 import datetime as dt
@@ -12,8 +13,8 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import func, select
 
 from ..deps import CurrentUser, DbSession
-from ..models import User
-from ..schemas import AdminStats
+from ..models import Feedback, User
+from ..schemas import AdminStats, FeedbackOut
 from ..services import activity
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
@@ -37,9 +38,16 @@ def stats(db: DbSession, admin: AdminUser):
     def count(stmt) -> int:
         return db.scalar(stmt) or 0
 
+    feedback = db.scalars(select(Feedback).order_by(Feedback.id.desc())).all()
+
     return AdminStats(
         total_users=count(select(func.count()).select_from(User)),
         active_users_7d=count(
             select(func.count()).select_from(User).where(User.last_seen_at >= week_ago)
         ),
+        feedback_count=len(feedback),
+        feedback=[
+            FeedbackOut(id=f.id, rating=f.rating, message=f.message, source=f.source)
+            for f in feedback
+        ],
     )

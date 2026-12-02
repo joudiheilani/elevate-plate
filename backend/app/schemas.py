@@ -298,13 +298,23 @@ class FeedbackIn(BaseModel):
 
     rating: int | None = Field(default=None, ge=1, le=5)
     message: str = Field(default="", max_length=2000)
-    contact_ok: bool = False
     source: Literal["menu", "survey"] = "menu"
+
+
+class FeedbackOut(BaseModel):
+    """One piece of anonymous feedback, for the admin dashboard."""
+
+    id: int
+    rating: int | None
+    message: str
+    source: str
 
 
 class AdminStats(BaseModel):
     total_users: int
     active_users_7d: int
+    feedback_count: int
+    feedback: list[FeedbackOut]  # newest first
 
 
 class ProfileData(BaseModel):
